@@ -19,7 +19,7 @@ import sys
 from typing import Any, Dict, List, Optional, Set
 
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 
 
 SKIP_DIRS = frozenset({"node_modules", "venv", "env", "dist", "build", "__pycache__", "site-packages"})
@@ -87,6 +87,7 @@ class MarkdownRAGVault:
             print(f"[*] Indexing Markdown vault: {self.vault_path}", file=sys.stderr)
         total_len = 0
         count = 0
+        truncated = False
 
         for p in self.vault_path.rglob("*"):
             if not p.is_file():
@@ -105,6 +106,7 @@ class MarkdownRAGVault:
             if any(part.startswith(".") or part in SKIP_DIRS for part in parts):
                 continue
             if count >= max_files:
+                truncated = True
                 break
 
             try:
@@ -143,6 +145,8 @@ class MarkdownRAGVault:
 
         self.total_docs = len(self.documents)
         self.avg_doc_len = (total_len / self.total_docs) if self.total_docs > 0 else 0.0
+        if truncated:
+            print(f"[!] Reached --max-files cap ({max_files}); remaining notes were not indexed.", file=sys.stderr)
         if not quiet:
             print(f"[✓] Indexed {self.total_docs} notes (Avg tokens: {self.avg_doc_len:.1f}).", file=sys.stderr)
 
@@ -247,6 +251,7 @@ def main() -> None:
     parser.add_argument("--tag", "-t", help="Filter results by tag (e.g. 'sop' or '#finance')")
     parser.add_argument("--extensions", default=".md,.markdown", help="Comma-separated file extensions to index (default: .md,.markdown)")
     parser.add_argument("--exclude", default="", help="Comma-separated glob patterns to skip (e.g. \"archive/*,*.tmp\")")
+    parser.add_argument("--max-files", type=int, default=2000, help="Maximum number of notes to index (default: 2000)")
     parser.add_argument("--json", action="store_true", help="Output results in clean JSON format for agent tool ingestion")
     parser.add_argument("--quiet", action="store_true", help="Suppress indexing progress output")
 
@@ -257,10 +262,14 @@ def main() -> None:
         print(f"[!] Error: vault path does not exist or is not a directory: {vault_path}", file=sys.stderr)
         sys.exit(2)
 
+    if args.max_files < 1:
+        print("[!] Error: --max-files must be a positive integer.", file=sys.stderr)
+        sys.exit(2)
+
     ext_list = [e.strip() for e in args.extensions.split(",") if e.strip()]
     exclude_list = [e.strip() for e in args.exclude.split(",") if e.strip()]
     vault = MarkdownRAGVault(str(vault_path), extensions=ext_list, exclude=exclude_list)
-    vault.index(quiet=(args.json or args.quiet))
+    vault.index(max_files=args.max_files, quiet=(args.json or args.quiet))
     if args.stats:
         stats = vault.get_vault_stats()
         if args.json:

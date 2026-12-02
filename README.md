@@ -50,6 +50,7 @@ python3 vault_rag.py /path/to/obsidian-vault -q "Yoast SEO rules" --min-score 2.
 - `--json`: Output clean JSON array (progress logs automatically redirected to `stderr`).
 - `--version`: Print the CLI version and exit.
 - `--exclude`: Comma-separated glob patterns to skip while indexing (e.g. `archive/*,*.tmp.md`).
+- `--max-files`: Cap how many notes are indexed (default: 2000). A stderr warning prints when the cap truncates a larger vault.
 
 Invalid vault paths now fail fast with exit code `2` instead of silently indexing zero notes.
 - `--quiet`: Suppress indexing progress output.
