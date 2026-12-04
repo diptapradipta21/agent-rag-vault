@@ -19,7 +19,7 @@ import sys
 from typing import Any, Dict, List, Optional, Set
 
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 
 
 SKIP_DIRS = frozenset({"node_modules", "venv", "env", "dist", "build", "__pycache__", "site-packages"})
@@ -266,7 +266,20 @@ def main() -> None:
         print("[!] Error: --max-files must be a positive integer.", file=sys.stderr)
         sys.exit(2)
 
-    ext_list = [e.strip() for e in args.extensions.split(",") if e.strip()]
+    if args.limit < 1:
+        print("[!] Error: --limit must be a positive integer.", file=sys.stderr)
+        sys.exit(2)
+
+    # Accept "md", "*.md" and ".md" alike; a bare name would otherwise match nothing.
+    ext_list = []
+    for raw in args.extensions.split(","):
+        raw = raw.strip().lstrip("*")
+        if not raw:
+            continue
+        ext_list.append(raw if raw.startswith(".") else "." + raw)
+    if not ext_list:
+        print("[!] Error: --extensions must list at least one extension.", file=sys.stderr)
+        sys.exit(2)
     exclude_list = [e.strip() for e in args.exclude.split(",") if e.strip()]
     vault = MarkdownRAGVault(str(vault_path), extensions=ext_list, exclude=exclude_list)
     vault.index(max_files=args.max_files, quiet=(args.json or args.quiet))

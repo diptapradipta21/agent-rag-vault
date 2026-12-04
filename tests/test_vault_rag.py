@@ -155,8 +155,6 @@ class TestMarkdownRAGVault(unittest.TestCase):
         self.assertEqual(stats["unique_tags_count"], 2)
         self.assertEqual(stats["top_tags"].get("devops"), 2)
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestCLI(unittest.TestCase):
@@ -165,7 +163,7 @@ class TestCLI(unittest.TestCase):
     def test_version_flag(self):
         proc = subprocess.run([sys.executable, str(self.script), "--version"], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("agent-rag-vault 1.2.0", proc.stdout)
+        self.assertIn("agent-rag-vault 1.2.1", proc.stdout)
 
     def test_missing_vault_path_fails_fast(self):
         proc = subprocess.run(
@@ -175,3 +173,27 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("does not exist", proc.stderr)
         self.assertEqual(proc.stdout, "")
+
+    def test_non_positive_limit_fails_fast(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.md").write_text("# A\nhello world\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(self.script), tmp, "-q", "hello", "--limit", "0"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("--limit", proc.stderr)
+
+    def test_bare_extension_names_are_normalised(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.md").write_text("# A\nhello world\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(self.script), tmp, "--stats", "--json", "--extensions", "md"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["total_notes"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

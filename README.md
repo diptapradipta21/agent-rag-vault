@@ -45,11 +45,12 @@ python3 vault_rag.py /path/to/obsidian-vault -q "Yoast SEO rules" --min-score 2.
 - `--list-tags`: Discover all unique frontmatter and hashtag taxonomies with note counts.
 - `--full`: Include complete markdown document body in retrieval payload.
 - `--tag, -t`: Filter matching notes by specific tag (e.g. `sop` or `#finance`).
-- `--limit, -k`: Max items to return (default: 5).
+- `--limit, -k`: Max items to return (default: 5; values below 1 are rejected).
 - `--min-score, -m`: Minimum BM25 cutoff threshold (default: 0.0).
 - `--json`: Output clean JSON array (progress logs automatically redirected to `stderr`).
 - `--version`: Print the CLI version and exit.
 - `--exclude`: Comma-separated glob patterns to skip while indexing (e.g. `archive/*,*.tmp.md`).
+- `--extensions`: Comma-separated extensions to index (default: `.md,.markdown`). Bare names (`md`) and globs (`*.md`) are normalised.
 - `--max-files`: Cap how many notes are indexed (default: 2000). A stderr warning prints when the cap truncates a larger vault.
 
 Invalid vault paths now fail fast with exit code `2` instead of silently indexing zero notes.
